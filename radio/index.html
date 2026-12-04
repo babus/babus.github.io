@@ -136,7 +136,8 @@
 
   <section class="admin" hidden>
     <div class="label"><span>Heard on your TV</span>
-      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></div>
+      <span><button class="chip go" id="addAll" hidden>Add all</button>
+      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></span></div>
     <ol id="heard"></ol>
     <div class="hint" id="heardHint"></div>
   </section>
@@ -235,9 +236,12 @@ function drawAdmin() {
     x.onclick = async () => { await api("api/dismiss", { id: h.id }); load(); };
     return row({ track: h }, clock(h.at), [add, x]);
   }));
+  $("addAll").hidden = !S.heard.length;
+  $("addAll").onclick = async () => { $("addAll").disabled = true; try { const r = await api("api/add_heard", {}); note(`Queued ${r.added} song${r.added === 1 ? "" : "s"}.`); load(); } catch (e) { note(e.message); } $("addAll").disabled = false; };
   const hs = S.history;
   $("heardHint").textContent =
     hs === "on" ? (S.heard.length ? "" : "Music you play on the TV shows up here within a minute or two.")
+    : hs === "reading" ? "Reading your recent YouTube history… (the first run takes a minute or two)"
     : hs === "off" ? "Watch history is off. Start the desk with --history \"<Chrome profile>\" to turn it on."
     : "Can't read your YouTube history: " + hs.replace(/^error:\s*/, "");
 }
