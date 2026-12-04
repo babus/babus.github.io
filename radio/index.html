@@ -83,6 +83,11 @@
   .tune button:hover:not(:disabled) { background: rgba(255,46,209,.18); transform: scale(1.04); }
   .tune button:disabled { opacity: .45; box-shadow: none; text-shadow: none; }
   .tune small { color: var(--dim); }
+  .tune button.from { font-size: 14px; letter-spacing: .02em; padding: 10px 22px; color: var(--cyan); background: none;
+                      border: 1.5px solid var(--cyan); box-shadow: var(--glow-cyan); text-shadow: 0 0 6px rgba(36,229,255,.6); }
+  .catchup { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px;
+             border: 1px solid rgba(36,229,255,.35); border-radius: 6px; color: var(--cyan); font: 12px ui-monospace, Menlo, monospace;
+             box-shadow: 0 0 12px rgba(36,229,255,.12); }
 
   .label { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; color: var(--cyan);
            text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
@@ -154,9 +159,13 @@
   <div class="screen">
     <div id="yt"></div>
     <div class="tune" id="tune">
-      <div><button id="tuneBtn" disabled>Tune in</button><small>Everyone hears the same song, right now.</small></div>
+      <div><button id="tuneBtn" disabled>Tune in live</button>
+        <button id="fromStart" class="from" hidden disabled>▶ Start from the beginning</button>
+        <small id="tuneSub">Everyone hears the same song, right now.</small></div>
     </div>
   </div>
+
+  <div class="catchup" id="catchup" hidden><span id="catchupText"></span><button class="chip go" id="toLive">Jump to live</button></div>
 
   <div class="now">
     <div class="label" id="nowLabel">Now playing</div>
@@ -434,6 +443,7 @@ function tick() {
   } else {
   $("nowLabel").textContent = "Now playing"; $("onair").textContent = "ON AIR";
   document.querySelector(".bar").hidden = document.querySelector(".times").hidden = false;
+  if (replay && live) drawReplay(); else {
   let pos = t - s.start;
   if (live && player?.getCurrentTime && playingKey === key(s)) pos = player.getCurrentTime() || pos;
   $("title").textContent = s.track.title;
@@ -443,6 +453,13 @@ function tick() {
   $("el").textContent = mmss(pos);
   $("rem").textContent = "-" + mmss(s.end - s.start - pos);
   }
+  }
+  // latecomers: offer the set from its first song when it has already been going a while
+  const cur = sets().find(x => x.start <= t && t < x.end);
+  const earlier = s && cur ? cur.songs.filter(x => x.startsAt < s.start).length : 0;
+  $("fromStart").hidden = !earlier || live;
+  if (earlier) $("tuneSub").textContent = `On air since ${clock(cur.start)}. Join live, or hear the ${earlier} song${earlier > 1 ? "s" : ""} you missed first.`;
+  $("catchup").hidden = !(replay && live);
 
   if (key(s) !== lastListKey || t % 15 < 1) {
     lastListKey = key(s);
@@ -462,7 +479,7 @@ function tick() {
     }
     $("bands").replaceChildren(...bands);
   }
-  if (s && live && player?.loadVideoById) follow(s, t);
+  if (s && live && player?.loadVideoById && !replay) follow(s, t);
 }
 
 function follow(s, t) {
@@ -485,8 +502,42 @@ function watch(k, vid) {
   setTimeout(() => {
     if (playingKey !== k) return;
     const st = player.getPlayerState?.();
-    if (st === -1 || st === 5) { dead.add(vid); playingKey = null; note("A song wouldn't start here, so the station skipped it."); tick(); }
+    if (st === -1 || st === 5) {
+      dead.add(vid); note("A song wouldn't start here, so the station skipped it.");
+      if (replay) { replay.i++; playReplay(); } else { playingKey = null; tick(); }
+    }
   }, 12000);
+}
+
+// ---- catch-up: play the current set from its first song, then rejoin live ----
+let replay = null;  // { songs: [...songs of the set up to and including the live one], i }
+function startFromBeginning() {
+  const t = now(), cur = sets().find(x => x.start <= t && t < x.end);
+  if (!cur) return tuneIn();
+  replay = { songs: cur.songs.filter(x => x.startsAt <= t), i: 0 };
+  tuneIn();
+}
+function playReplay() {
+  if (!replay) return;
+  while (replay.i < replay.songs.length - 1 && dead.has(replay.songs[replay.i].id)) replay.i++;
+  if (replay.i >= replay.songs.length - 1) { toLive(); return; }  // caught up: the last one is on air now
+  const x = replay.songs[replay.i];
+  playingKey = `replay:${replay.i}:${x.id}`;
+  player.loadVideoById({ videoId: x.id, startSeconds: 0 });
+  watch(playingKey, x.id);
+}
+function toLive() { replay = null; playingKey = null; note("You're live now."); tick(); }
+function drawReplay() {
+  const x = replay.songs[replay.i];
+  if (!x) return;
+  const pos = player?.getCurrentTime?.() || 0, behind = replay.songs.length - 1 - replay.i;
+  $("nowLabel").textContent = "Catching up";
+  $("title").textContent = x.title;
+  $("ytlink").hidden = false; $("ytlink").href = `https://www.youtube.com/watch?v=${x.id}`;
+  $("channel").textContent = x.channel;
+  $("prog").style.width = Math.min(100, pos / x.duration * 100) + "%";
+  $("el").textContent = mmss(pos); $("rem").textContent = "-" + mmss(x.duration - pos);
+  $("catchupText").textContent = `Song ${replay.i + 1} of the set · ${behind} until you're live`;
 }
 
 function tuneIn() {
@@ -494,9 +545,15 @@ function tuneIn() {
   player = new YT.Player("yt", {
     playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
     events: {
-      onReady: () => tick(),
-      onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) $("onair").classList.add("live"); },
-      onError: () => { const id = playingKey?.split("@")[0]; if (id) dead.add(id); playingKey = null; tick(); },
+      onReady: () => replay ? playReplay() : tick(),
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) $("onair").classList.add("live");
+        if (e.data === YT.PlayerState.ENDED && replay) { replay.i++; playReplay(); }
+      },
+      onError: () => {
+        if (replay) { dead.add(replay.songs[replay.i].id); replay.i++; playReplay(); return; }
+        const id = playingKey?.split("@")[0]; if (id) dead.add(id); playingKey = null; tick();
+      },
     },
   });
 }
@@ -516,7 +573,11 @@ $("shareBtn").onclick = async () => {
   try { await navigator.clipboard.writeText(`${text} ${url}`); $("shareBtn").textContent = "Link copied"; } catch {}
 };
 
-window.onYouTubeIframeAPIReady = () => { $("tuneBtn").disabled = false; $("tuneBtn").onclick = tuneIn; };
+window.onYouTubeIframeAPIReady = () => {
+  $("tuneBtn").disabled = false; $("tuneBtn").onclick = tuneIn;
+  $("fromStart").disabled = false; $("fromStart").onclick = startFromBeginning;
+};
+$("toLive").onclick = toLive;
 const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
 
 load(); setInterval(load, 60000); setInterval(tick, 1000);
