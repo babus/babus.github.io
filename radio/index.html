@@ -414,7 +414,7 @@ function drawSince(t, onAir) {
     return;
   }
   const past = all.filter(x => x.end <= t).pop();
-  $("since").textContent = past ? `Last on air ${day(past.start)}, ${clock(past.start)} – ${clock(past.end)} · ${span(past.end - past.start)}` : "";
+  $("since").textContent = past ? `Last on air ${day(past.start)} · ${span(past.end - past.start)} set` : "";
   if (!past) { $("lastSet").hidden = true; return; }
   $("lastSet").hidden = false;
   $("setLabel").textContent = `Snapshot · ${day(past.start)} · ${past.songs.length} songs`;
@@ -473,6 +473,7 @@ function tick() {
     lastListKey = key(s);
     drawSince(t, !!s);
     $("tune").hidden = !s || live;
+    document.querySelector(".dial").hidden = document.querySelector(".dialcap").hidden = !s;  // no dial while off air
     document.querySelector(".screen").hidden = !s && !(live && replay);  // offline: no player box unless a snapshot plays
     const up = upcoming(t, 8);
     $("comingUp").hidden = !!S.admin || !up.length;
