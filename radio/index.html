@@ -27,6 +27,7 @@
     --glow-red: 0 0 3px #ffd9e2, 0 0 10px rgba(255,59,107,.9), 0 0 28px rgba(255,59,107,.5);
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { background: var(--bg); }
   body { margin: 0; color: var(--ink); min-height: 100vh; display: flex; justify-content: center;
          padding: 32px 16px 56px; font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
@@ -155,7 +156,7 @@
   </div>
 
   <div class="now">
-    <div class="label">Now playing</div>
+    <div class="label" id="nowLabel">Now playing</div>
     <div class="title" id="title">Off air</div>
     <div class="channel" id="channel"></div>
     <div class="bar"><i id="prog"></i></div>
@@ -410,19 +411,23 @@ function drawSince(t, onAir) {
 }
 
 // ---- every second: screen, dial, list, and keep the player on the station ----
-let lastListKey = null;
+let lastListKey = "init";  // never equal to a real key (or to null when offline), so the first tick draws
 function tick() {
   if (!S) return;
   const t = now(), s = slot(t);
   if (!s) {
     const n = upcoming(t, 1)[0];
     $("title").textContent = "Radio is offline";
+    $("nowLabel").textContent = "Offline"; $("onair").textContent = "OFF AIR";
+    document.querySelector(".bar").hidden = document.querySelector(".times").hidden = true;
     $("channel").textContent = n ? `Back on air at ${clock(n.start)}. Meanwhile, play the last set on YouTube.`
       : S.admin ? "Add a song below to go on air." : "Play the last set on YouTube below, until the next show.";
     $("ytlink").hidden = true; $("prog").style.width = "0"; $("el").textContent = $("rem").textContent = "";
     $("onair").classList.remove("live");
     if (live && player?.stopVideo && playingKey) { player.stopVideo(); playingKey = null; }
   } else {
+  $("nowLabel").textContent = "Now playing"; $("onair").textContent = "ON AIR";
+  document.querySelector(".bar").hidden = document.querySelector(".times").hidden = false;
   let pos = t - s.start;
   if (live && player?.getCurrentTime && playingKey === key(s)) pos = player.getCurrentTime() || pos;
   $("title").textContent = s.track.title;
