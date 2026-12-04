@@ -121,6 +121,7 @@
     <div class="channel" id="channel"></div>
     <div class="bar"><i id="prog"></i></div>
     <div class="times"><span id="el">0:00</span><span id="rem">0:00</span></div>
+    <a id="ytlink" class="bm" target="_blank" rel="noopener" hidden>Open on YouTube ↗</a>
   </div>
 
   <section class="admin" hidden>
@@ -136,7 +137,7 @@
 
   <section class="admin" hidden>
     <div class="label"><span>Heard on your TV</span>
-      <span><button class="chip go" id="addAll" hidden>Add all</button>
+      <span><button class="chip go" id="addAll" hidden>Add selected</button>
       <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></span></div>
     <ol id="heard"></ol>
     <div class="hint" id="heardHint"></div>
@@ -153,6 +154,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const EPOCH_DEFAULT = 1764806400;
+const picked = new Set();   // heard songs ticked for the station
 let S = null, player = null, live = false, playingKey = null, apiReady = false;
 const dead = new Set();
 const now = () => Date.now() / 1000;
@@ -229,15 +231,31 @@ function drawAdmin() {
   $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)";
   $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
+  const ids = new Set(S.heard.map(h => h.id));
+  for (const id of picked) if (!ids.has(id)) picked.delete(id);
+  const syncBtn = () => { $("addAll").hidden = !picked.size; $("addAll").textContent = `Add selected (${picked.size})`; };
   $("heard").replaceChildren(...S.heard.map(h => {
-    const add = el("button", "chip go", "+ Add");
-    add.onclick = async () => { add.disabled = true; try { await api("api/add", { id: h.id }); note("Queued."); load(); } catch (e) { note(e.message); add.disabled = false; } };
+    const box = el("input"); box.type = "checkbox"; box.checked = picked.has(h.id);
+    box.style.cssText = "accent-color: var(--amber); width: 18px; height: 18px; margin: 0; flex: none;";
+    box.setAttribute("aria-label", "Pick for the station");
+    box.onchange = () => { box.checked ? picked.add(h.id) : picked.delete(h.id); syncBtn(); };
     const x = el("button", "chip x", "✕"); x.setAttribute("aria-label", "Dismiss");
-    x.onclick = async () => { await api("api/dismiss", { id: h.id }); load(); };
-    return row({ track: h }, clock(h.at), [add, x]);
+    x.onclick = async () => { picked.delete(h.id); await api("api/dismiss", { id: h.id }); load(); };
+    const li = row({ track: h }, clock(h.at), [x]);
+    li.prepend(box);
+    li.onclick = e => { if (e.target === li || e.target.closest(".t")) { box.checked = !box.checked; box.onchange(); } };
+    li.style.cursor = "pointer";
+    return li;
   }));
-  $("addAll").hidden = !S.heard.length;
-  $("addAll").onclick = async () => { $("addAll").disabled = true; try { const r = await api("api/add_heard", {}); note(`Queued ${r.added} song${r.added === 1 ? "" : "s"}.`); load(); } catch (e) { note(e.message); } $("addAll").disabled = false; };
+  syncBtn();
+  $("addAll").onclick = async () => {
+    $("addAll").disabled = true; let n = 0;
+    try {
+      for (const h of [...S.heard].reverse()) if (picked.has(h.id)) { n += (await api("api/add", { id: h.id })).added; picked.delete(h.id); }
+      note(`Queued ${n} song${n === 1 ? "" : "s"}.`);
+    } catch (e) { note(e.message); }
+    $("addAll").disabled = false; load();
+  };
   const hs = S.history;
   $("heardHint").textContent =
     hs === "on" ? (S.heard.length ? "" : "Music you play on the TV shows up here within a minute or two.")
@@ -259,6 +277,7 @@ function tick() {
   let pos = t - s.start;
   if (live && player?.getCurrentTime && playingKey === key(s)) pos = player.getCurrentTime() || pos;
   $("title").textContent = s.track.title;
+  $("ytlink").hidden = false; $("ytlink").href = `https://www.youtube.com/watch?v=${s.track.id}`;
   $("channel").textContent = s.track.channel + (s.track.matched ? " · via Spotify" : "");
   $("prog").style.width = Math.min(100, pos / s.track.duration * 100) + "%";
   $("el").textContent = mmss(pos);
