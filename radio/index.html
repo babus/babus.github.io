@@ -144,9 +144,29 @@
     <div class="hint" id="heardHint"></div>
   </section>
 
+  <section class="admin" hidden>
+    <div class="label"><span>Up next · your picks</span><span id="lagNote"></span></div>
+    <ol id="upnext"></ol>
+  </section>
+
   <section>
     <div class="label">Coming up</div>
     <ol id="next"></ol>
+  </section>
+
+  <section class="admin" hidden>
+    <div class="label">Played · last 3 hours</div>
+    <ol id="played"></ol>
+  </section>
+
+  <section class="admin" hidden>
+    <div class="label">Removed</div>
+    <ol id="removed"></ol>
+  </section>
+
+  <section class="admin" hidden>
+    <details><summary class="label" style="cursor:pointer">On the station · <span id="libCount"></span> songs in the shuffle</summary>
+    <ol id="library"></ol></details>
   </section>
 
   <div class="share">Bring the vibers together.<br><button id="shareBtn">Share the station</button></div>
@@ -232,6 +252,28 @@ function drawAdmin() {
   $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)";
   $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
+  const ago = ts => { const m = Math.round((now() - ts) / 60); return m < 1 ? "now" : m < 60 ? `${m}m ago` : clock(ts); };
+  const inMin = ts => { const m = Math.round((ts - now()) / 60); return m < 1 ? "next" : `in ${m}m`; };
+  $("lagNote").textContent = S.auto ? `TV songs air ~${Math.round(S.lag / 60)} min after you play them` : "";
+  $("upnext").replaceChildren(...(S.upnext.length ? S.upnext.map(q => {
+    const x = el("button", "chip x", "✕"); x.title = "Don't play this one"; x.setAttribute("aria-label", "Remove from queue");
+    x.onclick = async () => { await api("api/remove", { id: q.id, start: q.startsAt }); load(); };
+    const li = row({ track: q, by: "you" }, clock(q.startsAt), [el("span", "tag", (q.src === "tv" ? "from TV · " : "") + inMin(q.startsAt)), x]);
+    return li;
+  }) : [el("li", "hint", "Nothing picked is waiting. The shuffle is playing.")]));
+  $("played").replaceChildren(...(S.played.length ? S.played.map(p =>
+    row({ track: p, by: p.by }, clock(p.start), [el("span", "tag", p.by === "you" ? "picked" : "")])) : [el("li", "hint", "Nothing has aired yet.")]));
+  $("removed").replaceChildren(...(S.removed.length ? S.removed.map(r => {
+    const b = el("button", "chip", "Restore");
+    b.onclick = async () => { await api("api/restore", { id: r.id }); load(); };
+    return row({ track: r }, ago(r.at), [el("span", "tag", r.everywhere ? "off the station" : "skipped once"), b]);
+  }) : [el("li", "hint", "Nothing removed.")]));
+  $("libCount").textContent = S.library.length;
+  $("library").replaceChildren(...S.library.map(t => {
+    const x = el("button", "chip x", "✕"); x.title = "Take off the station"; x.setAttribute("aria-label", "Take off the station");
+    x.onclick = async () => { await api("api/remove", { id: t.id, everywhere: true }); load(); };
+    return row({ track: t }, mmss(t.duration), [x]);
+  }));
   const ids = new Set(S.heard.map(h => h.id));
   for (const id of picked) if (!ids.has(id)) picked.delete(id);
   const syncBtn = () => {
@@ -316,13 +358,23 @@ function follow(s, t) {
   if (dead.has(s.track.id)) {           // can't play here: start the next one early, then rejoin
     const n = upcoming(t, 8).find(u => !dead.has(u.track.id));
     if (!n || playingKey === key(n)) return;
-    playingKey = key(n); player.loadVideoById({ videoId: n.track.id, startSeconds: 0 });
+    playingKey = key(n); player.loadVideoById({ videoId: n.track.id, startSeconds: 0 }); watch(playingKey, n.track.id);
     return;
   }
   let off = t - s.start;
   if (off < 8) off = 0;                 // don't clip an intro over a few seconds of buffering
   playingKey = key(s);
   player.loadVideoById({ videoId: s.track.id, startSeconds: Math.floor(off) });
+  watch(playingKey, s.track.id);
+}
+
+// a song that never starts (blocked on this site, or stuck) is skipped after 12 s
+function watch(k, vid) {
+  setTimeout(() => {
+    if (playingKey !== k) return;
+    const st = player.getPlayerState?.();
+    if (st === -1 || st === 5) { dead.add(vid); playingKey = null; note("A song wouldn't start here, so the station skipped it."); tick(); }
+  }, 12000);
 }
 
 function tuneIn() {
