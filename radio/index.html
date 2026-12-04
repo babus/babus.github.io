@@ -137,7 +137,8 @@
 
   <section class="admin" hidden>
     <div class="label"><span>Heard on your TV</span>
-      <span><button class="chip go" id="addAll" hidden>Add selected</button>
+      <span><button class="chip" id="selAll" hidden>Select all</button>
+      <button class="chip go" id="addAll" hidden>Add selected</button>
       <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></span></div>
     <ol id="heard"></ol>
     <div class="hint" id="heardHint"></div>
@@ -233,7 +234,17 @@ function drawAdmin() {
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
   const ids = new Set(S.heard.map(h => h.id));
   for (const id of picked) if (!ids.has(id)) picked.delete(id);
-  const syncBtn = () => { $("addAll").hidden = !picked.size; $("addAll").textContent = `Add selected (${picked.size})`; };
+  const syncBtn = () => {
+    $("addAll").hidden = !picked.size; $("addAll").textContent = `Add selected (${picked.size})`;
+    const all = S.heard.length && picked.size === S.heard.length;
+    $("selAll").hidden = !S.heard.length; $("selAll").textContent = all ? "Clear" : "Select all";
+  };
+  $("selAll").onclick = () => {
+    const all = picked.size === S.heard.length;
+    S.heard.forEach(h => all ? picked.delete(h.id) : picked.add(h.id));
+    document.querySelectorAll("#heard input[type=checkbox]").forEach(b => b.checked = !all);
+    syncBtn();
+  };
   $("heard").replaceChildren(...S.heard.map(h => {
     const box = el("input"); box.type = "checkbox"; box.checked = picked.has(h.id);
     box.style.cssText = "accent-color: var(--amber); width: 18px; height: 18px; margin: 0; flex: none;";
