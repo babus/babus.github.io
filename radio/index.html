@@ -67,6 +67,9 @@
   .setplay { display: inline-block; margin: 4px 0 14px; padding: 10px 20px; border: 1.5px solid var(--pink); border-radius: 999px;
              color: #fff; text-decoration: none; font-weight: 600; text-shadow: 0 0 8px rgba(255,46,209,.8);
              box-shadow: 0 0 12px rgba(255,46,209,.45), inset 0 0 8px rgba(255,46,209,.25); }
+  .setbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 14px; }
+  .setbtns .bm { margin-top: 0; }
+  button.setplay { font: inherit; background: rgba(255,46,209,.08); cursor: pointer; margin: 0; }
   li a.t { color: inherit; text-decoration: none; } li a.t:hover b { color: var(--cyan); }
   .dialcap { display: flex; justify-content: space-between; font: 11px ui-monospace, Menlo, monospace;
              color: var(--dim); margin: 7px 0 24px; }
@@ -203,8 +206,9 @@
   </section>
 
   <section id="lastSet" hidden>
-    <div class="label"><span id="setLabel">Last set</span></div>
-    <a class="setplay" id="setPlay" target="_blank" rel="noopener">▶ Play the whole set on YouTube</a>
+    <div class="label"><span id="setLabel">Snapshot</span></div>
+    <div class="setbtns"><button class="setplay" id="snapPlay">▶ Play the snapshot</button>
+    <a class="bm" id="setPlay" target="_blank" rel="noopener">Open as a YouTube playlist ↗</a></div>
     <ol id="setList"></ol>
   </section>
 
@@ -413,7 +417,8 @@ function drawSince(t, onAir) {
   $("since").textContent = past ? `Last on air ${day(past.start)}, ${clock(past.start)} – ${clock(past.end)} · ${span(past.end - past.start)}` : "";
   if (!past) { $("lastSet").hidden = true; return; }
   $("lastSet").hidden = false;
-  $("setLabel").textContent = `Last set · ${day(past.start)} · ${past.songs.length} songs`;
+  $("setLabel").textContent = `Snapshot · ${day(past.start)} · ${past.songs.length} songs`;
+  $("snapPlay").onclick = () => playSnapshot(past.songs);
   $("setPlay").href = "https://www.youtube.com/watch_videos?video_ids=" + past.songs.slice(0, 50).map(x => x.id).join(",");
   $("setList").replaceChildren(...past.songs.map(x => {
     const li = el("li", "you");
@@ -430,16 +435,18 @@ let lastListKey = "init";  // never equal to a real key (or to null when offline
 function tick() {
   if (!S) return;
   const t = now(), s = slot(t);
-  if (!s) {
+  if (!s && !(replay && live)) {
     const n = upcoming(t, 1)[0];
-    $("title").textContent = "Radio is offline";
-    $("nowLabel").textContent = "Offline"; $("onair").textContent = "OFF AIR";
+    $("title").textContent = "The show is over";
+    $("nowLabel").textContent = "Off air"; $("onair").textContent = "OFF AIR";
     document.querySelector(".bar").hidden = document.querySelector(".times").hidden = true;
-    $("channel").textContent = n ? `Back on air at ${clock(n.start)}. Meanwhile, play the last set on YouTube.`
-      : S.admin ? "Add a song below to go on air." : "Play the last set on YouTube below, until the next show.";
+    const last = sets().filter(x => x.end <= t).pop();
+    const when = last ? ` It was on air ${day(last.start)}, ${clock(last.start)} – ${clock(last.end)}.` : "";
+    $("channel").textContent = n ? `Back on air at ${clock(n.start)}.${when} Until then, play the snapshot.`
+      : S.admin && !last ? "Add a song below to go on air." : `${when.trim()} You can still play the snapshot of that set below.`;
     $("ytlink").hidden = true; $("prog").style.width = "0"; $("el").textContent = $("rem").textContent = "";
     $("onair").classList.remove("live");
-    if (live && player?.stopVideo && playingKey) { player.stopVideo(); playingKey = null; }
+    if (live && player?.stopVideo && playingKey && !replay) { player.stopVideo(); playingKey = null; }
   } else {
   $("nowLabel").textContent = "Now playing"; $("onair").textContent = "ON AIR";
   document.querySelector(".bar").hidden = document.querySelector(".times").hidden = false;
@@ -457,6 +464,7 @@ function tick() {
   // latecomers: offer the set from its first song when it has already been going a while
   const cur = sets().find(x => x.start <= t && t < x.end);
   const earlier = s && cur ? cur.songs.filter(x => x.startsAt < s.start).length : 0;
+  $("toLive").hidden = !!replay?.snapshot;
   $("fromStart").hidden = !earlier || live;
   if (earlier) $("tuneSub").textContent = `On air since ${clock(cur.start)}. Join live, or hear the ${earlier} song${earlier > 1 ? "s" : ""} you missed first.`;
   $("catchup").hidden = !(replay && live);
@@ -465,7 +473,7 @@ function tick() {
     lastListKey = key(s);
     drawSince(t, !!s);
     $("tune").hidden = !s || live;
-    document.querySelector(".screen").hidden = !s && !live;  // offline: no player box, the set list instead
+    document.querySelector(".screen").hidden = !s && !(live && replay);  // offline: no player box unless a snapshot plays
     const up = upcoming(t, 8);
     $("comingUp").hidden = !!S.admin || !up.length;
     $("next").replaceChildren(...up.map(u => row(u, clock(u.start), u.by === "you" ? [el("span", "tag", "picked")] : null)));
@@ -519,25 +527,37 @@ function startFromBeginning() {
 }
 function playReplay() {
   if (!replay) return;
-  while (replay.i < replay.songs.length - 1 && dead.has(replay.songs[replay.i].id)) replay.i++;
-  if (replay.i >= replay.songs.length - 1) { toLive(); return; }  // caught up: the last one is on air now
+  if (replay.snapshot) {  // a finished set: play every song, then stop
+    while (replay.i < replay.songs.length && dead.has(replay.songs[replay.i].id)) replay.i++;
+    if (replay.i >= replay.songs.length) { replay = null; playingKey = null; player.stopVideo?.(); note("That was the whole set."); tick(); return; }
+  } else {
+    while (replay.i < replay.songs.length - 1 && dead.has(replay.songs[replay.i].id)) replay.i++;
+    if (replay.i >= replay.songs.length - 1) { toLive(); return; }  // caught up: the last one is on air now
+  }
   const x = replay.songs[replay.i];
   playingKey = `replay:${replay.i}:${x.id}`;
   player.loadVideoById({ videoId: x.id, startSeconds: 0 });
   watch(playingKey, x.id);
+}
+function playSnapshot(songs) {
+  replay = { songs, i: 0, snapshot: true };
+  document.querySelector(".screen").hidden = false;
+  if (player?.loadVideoById) { live = true; playReplay(); } else tuneIn();
+  window.scrollTo({ top: document.querySelector(".screen").offsetTop - 16, behavior: "smooth" });
 }
 function toLive() { replay = null; playingKey = null; note("You're live now."); tick(); }
 function drawReplay() {
   const x = replay.songs[replay.i];
   if (!x) return;
   const pos = player?.getCurrentTime?.() || 0, behind = replay.songs.length - 1 - replay.i;
-  $("nowLabel").textContent = "Catching up";
+  $("nowLabel").textContent = replay.snapshot ? "Playing the snapshot" : "Catching up";
   $("title").textContent = x.title;
   $("ytlink").hidden = false; $("ytlink").href = `https://www.youtube.com/watch?v=${x.id}`;
   $("channel").textContent = x.channel;
   $("prog").style.width = Math.min(100, pos / x.duration * 100) + "%";
   $("el").textContent = mmss(pos); $("rem").textContent = "-" + mmss(x.duration - pos);
-  $("catchupText").textContent = `Song ${replay.i + 1} of the set · ${behind} until you're live`;
+  $("catchupText").textContent = replay.snapshot ? `Snapshot · song ${replay.i + 1} of ${replay.songs.length}`
+    : `Song ${replay.i + 1} of the set · ${behind} until you're live`;
 }
 
 function tuneIn() {
