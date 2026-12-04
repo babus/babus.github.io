@@ -99,7 +99,7 @@
   section { margin-top: 34px; }
   ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
   li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  li .at { font: 12px ui-monospace, Menlo, monospace; color: var(--cyan); min-width: 52px; opacity: .85; }
+  li .at { font: 12px ui-monospace, Menlo, monospace; color: var(--cyan); min-width: 68px; opacity: .85; white-space: nowrap; }
   li.you .at { color: var(--pink); text-shadow: 0 0 8px rgba(255,46,209,.6); opacity: 1; }
   li .t { flex: 1; min-width: 0; }
   li .t b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -136,7 +136,7 @@
   .share { margin-top: 44px; color: var(--dim); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .share button { background: none; border: 1.5px solid var(--cyan); color: #fff; border-radius: 999px; padding: 10px 22px;
                   font-weight: 600; box-shadow: var(--glow-cyan); text-shadow: 0 0 6px rgba(36,229,255,.7); }
-  @media (max-width: 480px) { li .at { min-width: 42px; } section { margin-top: 28px; } }
+  @media (max-width: 480px) { li .at { min-width: 62px; font-size: 11px; } section { margin-top: 28px; } }
   @media (prefers-reduced-motion: reduce) { h1, .onair.live { animation: none; } .tune button { transition: none; } }
 </style>
 </head>
@@ -230,7 +230,8 @@ let S = null, player = null, live = false, playingKey = null, apiReady = false;
 const dead = new Set();
 const now = () => Date.now() / 1000;
 const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-const clock = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+// times of day always read as times ("12:57 am"), never like the song timers ("0:46")
+const clock = ts => new Date(ts * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).replace(" AM", " am").replace(" PM", " pm");
 const note = (msg, ms = 6000) => { $("note").textContent = msg; if (ms) setTimeout(() => { if ($("note").textContent === msg) $("note").textContent = ""; }, ms); };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
