@@ -341,7 +341,7 @@ function drawAdmin() {
   $("repeat").checked = !!S.repeat;
   $("pub").textContent = S.publishing ? "● live to babu.work/radio" : "not publishing";
   $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)"; $("pub").style.textShadow = S.publishing ? "0 0 8px rgba(255,59,107,.7)" : "none";
-  $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
+  $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=380,height=320');void 0`;
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
   const ago = ts => { const m = Math.round((now() - ts) / 60); return m < 1 ? "now" : m < 60 ? `${m}m ago` : clock(ts); };
   const inMin = ts => { const m = Math.round((ts - now()) / 60); return m < 1 ? "next" : `in ${m}m`; };
