@@ -34,10 +34,12 @@
   html { background: var(--bg); }
   body { margin: 0; color: var(--ink); min-height: 100vh; display: flex; justify-content: center;
          padding: 32px 16px 56px; font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
-         background:
-           radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255,46,209,.13), transparent 70%),
-           radial-gradient(ellipse 70% 40% at 50% 100%, rgba(36,229,255,.08), transparent 70%),
-           var(--bg); background-attachment: fixed; }
+         background: var(--bg); }
+  /* the glow the sign throws on the wall; it fades when the station goes off air */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: opacity 1.6s ease;
+                 background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255,46,209,.13), transparent 70%),
+                             radial-gradient(ellipse 70% 40% at 50% 100%, rgba(36,229,255,.08), transparent 70%); }
+  body.offair::before { opacity: .12; }
   main { width: 100%; max-width: 720px; min-width: 0; }
   button { font: inherit; cursor: pointer; }
   button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
@@ -45,7 +47,21 @@
   /* the sign */
   header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-bottom: 26px; }
   h1 { font: 400 clamp(52px, 14vw, 104px)/1.1 "Neonderthaw", "Snell Roundhand", cursive; margin: 0; padding: 0 12px; white-space: nowrap;
-       color: #ffe8fa; text-shadow: var(--glow-pink); animation: hum 7s infinite; }
+       color: #ffe8fa; text-shadow: var(--glow-pink); animation: hum 7s infinite;
+       transition: color 1.2s ease, text-shadow 1.2s ease; }
+  /* lights off: dead glass tubes, a last flicker as the power goes */
+  body.offair h1 { color: rgba(255,214,246,.13); -webkit-text-stroke: 1px rgba(255,140,225,.16);
+                   text-shadow: 0 0 1px rgba(255,46,209,.15); animation: powerdown 1.4s steps(1, end) 1; }
+  @keyframes powerdown {
+    0%   { color: #ffe8fa; text-shadow: var(--glow-pink); }
+    18%  { color: rgba(255,214,246,.2); text-shadow: none; }
+    30%  { color: #ffe8fa; text-shadow: var(--glow-pink); }
+    46%  { color: rgba(255,214,246,.2); text-shadow: none; }
+    56%  { color: #ffd6f6; text-shadow: 0 0 6px rgba(255,46,209,.6); }
+    70%  { color: rgba(255,214,246,.13); text-shadow: none; }
+  }
+  body.offair .onair { color: rgba(255,59,107,.3); border-color: rgba(255,59,107,.18); }
+  body.offair .label, body.offair details summary { text-shadow: none; }
   @keyframes hum { 0%, 91%, 100% { opacity: 1; } 92% { opacity: .55; } 93% { opacity: 1; } 95% { opacity: .75; } 96% { opacity: 1; } }
   .onair { font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .3em; padding: 8px 10px 8px 13px;
            border: 1.5px solid rgba(255,59,107,.35); border-radius: 4px; color: rgba(255,59,107,.45); }
@@ -145,7 +161,7 @@
   .share button { background: none; border: 1.5px solid var(--cyan); color: #fff; border-radius: 999px; padding: 10px 22px;
                   font-weight: 600; box-shadow: var(--glow-cyan); text-shadow: 0 0 6px rgba(36,229,255,.7); }
   @media (max-width: 480px) { li .at { min-width: 62px; font-size: 11px; } section { margin-top: 28px; } }
-  @media (prefers-reduced-motion: reduce) { h1, .onair.live { animation: none; } .tune button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { h1, body.offair h1, .onair.live { animation: none; transition: none; } .tune button { transition: none; } }
 </style>
 </head>
 <body>
@@ -474,6 +490,7 @@ function tick() {
     drawSince(t, !!s);
     $("tune").hidden = !s || live;
     document.querySelector(".dial").hidden = document.querySelector(".dialcap").hidden = !s;  // no dial while off air
+    document.body.classList.toggle("offair", !s);  // lights off when the show is over
     document.querySelector(".screen").hidden = !s && !(live && replay);  // offline: no player box unless a snapshot plays
     const up = upcoming(t, 8);
     $("comingUp").hidden = !!S.admin || !up.length;
