@@ -171,7 +171,8 @@
     <div class="label"><span>Heard on your TV</span>
       <span><button class="chip" id="selAll" hidden>Select all</button>
       <button class="chip go" id="addAll" hidden>Add selected</button>
-      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></span></div>
+      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label>
+      <label class="switch" title="When your picks run out, shuffle the whole library instead of going off air"><input type="checkbox" id="repeat"> Repeat</label></span></div>
     <ol id="heard"></ol>
     <div class="hint" id="heardHint"></div>
   </section>
@@ -231,7 +232,7 @@ function filler(lib, queue, t) {
   return [o[o.length - 1], t - o[o.length - 1].duration];
 }
 function slot(t) {
-  const { library: lib, queue } = S;
+  const queue = S.queue, lib = S.repeat ? S.library : [];   // repeat off: picks only, each once
   for (const q of queue) if (q.startsAt <= t && t < q.startsAt + q.duration) return { track: q, start: q.startsAt, end: q.startsAt + q.duration, by: "you" };
   if (!lib.length) return null;
   const [x, start] = filler(lib, queue, t);
@@ -240,8 +241,16 @@ function slot(t) {
   return { track: x, start, end, by: "auto" };
 }
 function upcoming(t, n) {
-  const out = []; let s = slot(t);
-  while (s && out.length < n) { s = slot(s.end + 0.001); if (s) out.push(s); }
+  const out = []; let end = slot(t)?.end ?? t;
+  while (out.length < n) {
+    let s = slot(end + 0.001);
+    if (!s) {  // off air until the next queued song, if any
+      const q = S.queue.filter(x => x.startsAt > end).sort((a, b) => a.startsAt - b.startsAt)[0];
+      if (!q) break;
+      s = slot(q.startsAt);
+    }
+    out.push(s); end = s.end;
+  }
   return out;
 }
 const key = s => s ? `${s.track.id}@${Math.round(s.start)}` : null;
@@ -280,7 +289,7 @@ function row(s, at, extra) {
 }
 
 function drawAdmin() {
-  $("auto").checked = S.auto;
+  $("auto").checked = S.auto; $("repeat").checked = !!S.repeat;
   $("pub").textContent = S.publishing ? "● live to babu.work/radio" : "not publishing";
   $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)"; $("pub").style.textShadow = S.publishing ? "0 0 8px rgba(255,59,107,.7)" : "none";
   $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
@@ -356,10 +365,13 @@ function tick() {
   if (!S) return;
   const t = now(), s = slot(t);
   if (!s) {
-    $("title").textContent = "Off air"; $("channel").textContent = S.admin ? "Add a song below to start the station." : "Back soon.";
-    $("next").replaceChildren(); $("bands").replaceChildren();
-    return;
-  }
+    const n = upcoming(t, 1)[0];
+    $("title").textContent = "Off air";
+    $("channel").textContent = n ? `Next song at ${clock(n.start)}.` : S.admin ? "Add a song below to go on air." : "Back soon.";
+    $("ytlink").hidden = true; $("prog").style.width = "0"; $("el").textContent = $("rem").textContent = "";
+    $("onair").classList.remove("live");
+    if (live && player?.stopVideo && playingKey) { player.stopVideo(); playingKey = null; }
+  } else {
   let pos = t - s.start;
   if (live && player?.getCurrentTime && playingKey === key(s)) pos = player.getCurrentTime() || pos;
   $("title").textContent = s.track.title;
@@ -368,13 +380,14 @@ function tick() {
   $("prog").style.width = Math.min(100, pos / s.track.duration * 100) + "%";
   $("el").textContent = mmss(pos);
   $("rem").textContent = "-" + mmss(s.end - s.start - pos);
+  }
 
   if (key(s) !== lastListKey || t % 15 < 1) {
     lastListKey = key(s);
     const up = upcoming(t, 8);
     $("next").replaceChildren(...up.map(u => row(u, clock(u.start), u.by === "you" ? [el("span", "tag", "picked")] : null)));
     const span = 45 * 60, bands = [];
-    for (const u of [s, ...up]) {
+    for (const u of (s ? [s, ...up] : up)) {
       const a = Math.max(0, u.start - t), b = Math.min(span, u.end - t);
       if (b <= 0 || a >= span) continue;
       const d = el("div", "band" + (u.by === "you" ? " you" : ""));
@@ -383,7 +396,7 @@ function tick() {
     }
     $("bands").replaceChildren(...bands);
   }
-  if (live && player?.loadVideoById) follow(s, t);
+  if (s && live && player?.loadVideoById) follow(s, t);
 }
 
 function follow(s, t) {
@@ -429,6 +442,7 @@ $("addForm").onsubmit = async ev => {
   catch (e) { note(e.message); }
   $("addBtn").disabled = false;
 };
+$("repeat").onchange = e => api("api/repeat", { on: e.target.checked }).then(load);
 $("auto").onchange = e => api("api/auto", { on: e.target.checked }).then(load);
 $("shareBtn").onclick = async () => {
   const url = "https://babu.work/radio/", text = `${S?.name || "Babu FM"} is on air. Tune in and vibe with me 🎧`;
