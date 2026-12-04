@@ -350,7 +350,9 @@ function drawAdmin() {
     box.onchange = () => { box.checked ? picked.add(h.id) : picked.delete(h.id); syncBtn(); };
     const x = el("button", "chip x", "✕"); x.setAttribute("aria-label", "Dismiss");
     x.onclick = async () => { picked.delete(h.id); await api("api/dismiss", { id: h.id }); load(); };
-    const li = row({ track: h }, clock(h.at), [x]);
+    const tag = h.skipped != null ? el("span", "tag", `skipped at ${mmss(h.skipped)}`) : h.played ? el("span", "tag", "played") : null;
+    if (tag && h.skipped != null) tag.style.cssText = "color: var(--dim); text-shadow: none;";
+    const li = row({ track: h }, clock(h.at), tag ? [tag, x] : [x]);
     li.prepend(box);
     li.onclick = e => { if (e.target === li || e.target.closest(".t")) { box.checked = !box.checked; box.onchange(); } };
     li.style.cursor = "pointer";
