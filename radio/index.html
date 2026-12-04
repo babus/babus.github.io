@@ -13,96 +13,128 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Babu FM, on air">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Neonderthaw&display=swap" rel="stylesheet">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://babu.work/radio/og.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='9' fill='%23ff5a3c'/></svg>">
 <style>
   :root {
-    --bg: #17130f; --panel: #211b15; --ink: #f1e6d6; --dim: #a39380; --faint: #5c4f42;
-    --amber: #ffb347; --red: #ff5a3c; --line: #3a3027;
+    --bg: #07040e; --panel: #0e0a1b; --ink: #f4eeff; --dim: #a397c6; --faint: #3a2f57; --line: #1d1731;
+    --pink: #ff2ed1; --cyan: #24e5ff; --red: #ff3b6b; --amber: var(--pink);
+    --glow-pink: 0 0 3px #ffd6f6, 0 0 10px rgba(255,46,209,.85), 0 0 26px rgba(255,46,209,.55), 0 0 52px rgba(255,46,209,.3);
+    --glow-cyan: 0 0 2px #dffaff, 0 0 8px rgba(36,229,255,.8), 0 0 22px rgba(36,229,255,.45);
+    --glow-red: 0 0 3px #ffd9e2, 0 0 10px rgba(255,59,107,.9), 0 0 28px rgba(255,59,107,.5);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body { font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; min-height: 100vh;
-         display: flex; justify-content: center; padding: 28px 16px 48px; }
-  main { width: 100%; max-width: 720px; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); min-height: 100vh; display: flex; justify-content: center;
+         padding: 32px 16px 56px; font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
+         background:
+           radial-gradient(ellipse 90% 45% at 50% 0%, rgba(255,46,209,.13), transparent 70%),
+           radial-gradient(ellipse 70% 40% at 50% 100%, rgba(36,229,255,.08), transparent 70%),
+           var(--bg); background-attachment: fixed; }
+  main { width: 100%; max-width: 720px; min-width: 0; }
   button { font: inherit; cursor: pointer; }
-  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-  h1 { font: 600 clamp(28px, 6vw, 40px)/1 "Iowan Old Style", Georgia, serif; margin: 0; }
-  .onair { font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; padding: 7px 10px;
-           border: 1px solid var(--faint); border-radius: 3px; color: var(--faint); white-space: nowrap; }
-  .onair.live { color: var(--red); border-color: var(--red); box-shadow: 0 0 14px rgba(255,90,60,.35);
-                animation: glow 2.4s ease-in-out infinite; }
-  @keyframes glow { 50% { box-shadow: 0 0 4px rgba(255,90,60,.15); } }
+  /* the sign */
+  header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; margin-bottom: 26px; }
+  h1 { font: 400 clamp(64px, 16vw, 104px)/1 "Neonderthaw", "Snell Roundhand", cursive; margin: 0; padding: 0 12px;
+       color: #ffe8fa; text-shadow: var(--glow-pink); animation: hum 7s infinite; }
+  @keyframes hum { 0%, 91%, 100% { opacity: 1; } 92% { opacity: .55; } 93% { opacity: 1; } 95% { opacity: .75; } 96% { opacity: 1; } }
+  .onair { font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .3em; padding: 8px 10px 8px 13px;
+           border: 1.5px solid rgba(255,59,107,.35); border-radius: 4px; color: rgba(255,59,107,.45); }
+  .onair.live { color: #ffe3ea; border-color: var(--red); text-shadow: var(--glow-red);
+                box-shadow: var(--glow-red), inset 0 0 10px rgba(255,59,107,.35); animation: pulse 2.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 4px rgba(255,59,107,.6), inset 0 0 6px rgba(255,59,107,.2); } }
 
-  /* the dial: the next 45 minutes; each song a band, ones I picked bright; the needle is now */
-  .dial { position: relative; height: 46px; background: var(--panel); border: 1px solid var(--line);
-          border-radius: 4px; overflow: hidden; }
-  .dial .band { position: absolute; top: 12px; bottom: 12px; border-left: 1px solid var(--faint);
-                background: rgba(241,230,214,.04); }
-  .dial .band.you { background: rgba(255,179,71,.22); border-left-color: var(--amber); }
-  .dial .needle { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--amber);
-                  box-shadow: 0 0 10px var(--amber); }
+  /* the dial: the next 45 minutes; picked songs glow pink, the shuffle in cyan; the needle is now */
+  .dial { position: relative; height: 48px; background: var(--panel); border: 1px solid rgba(36,229,255,.25);
+          border-radius: 6px; overflow: hidden; box-shadow: 0 0 18px rgba(36,229,255,.08), inset 0 0 18px rgba(0,0,0,.6); }
+  .dial .band { position: absolute; top: 14px; bottom: 14px; border-left: 1px solid rgba(36,229,255,.45);
+                background: rgba(36,229,255,.07); }
+  .dial .band.you { background: rgba(255,46,209,.28); border-left: 1px solid var(--pink); box-shadow: 0 0 12px rgba(255,46,209,.35); }
+  .dial .needle { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; box-shadow: var(--glow-pink); }
   .dial .ticks { position: absolute; inset: 0; background:
-      repeating-linear-gradient(90deg, transparent 0 9px, rgba(241,230,214,.07) 9px 10px); }
+      repeating-linear-gradient(90deg, transparent 0 11px, rgba(244,238,255,.06) 11px 12px); }
   .dialcap { display: flex; justify-content: space-between; font: 11px ui-monospace, Menlo, monospace;
-             color: var(--dim); margin: 6px 0 22px; }
+             color: var(--dim); margin: 7px 0 24px; }
 
-  .screen { position: relative; aspect-ratio: 16/9; background: #000; border-radius: 4px; overflow: hidden;
-            border: 1px solid var(--line); }
+  .screen { position: relative; aspect-ratio: 16/9; background: #000; border-radius: 8px; overflow: hidden;
+            border: 1px solid rgba(255,46,209,.45); box-shadow: 0 0 30px rgba(255,46,209,.16), 0 0 2px rgba(255,46,209,.6); }
   .screen iframe, #yt { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .tune { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(23,19,15,.92); z-index: 2; }
-  .tune button { font-weight: 600; font-size: 16px; color: var(--bg); background: var(--amber); border: 0;
-                 border-radius: 999px; padding: 16px 30px; }
-  .tune button:disabled { opacity: .5; }
-  .tune small { display: block; margin-top: 12px; color: var(--dim); text-align: center; }
+  .tune { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+          background: radial-gradient(circle at 50% 50%, rgba(255,46,209,.10), rgba(7,4,14,.96) 65%); }
+  .tune > div { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 0 16px; }
+  .tune button { font-weight: 700; font-size: 17px; letter-spacing: .06em; color: #fff; background: rgba(255,46,209,.08);
+                 border: 2px solid var(--pink); border-radius: 999px; padding: 15px 38px; text-shadow: var(--glow-pink);
+                 box-shadow: var(--glow-pink), inset 0 0 14px rgba(255,46,209,.35); transition: transform .15s, background .15s; }
+  .tune button:hover:not(:disabled) { background: rgba(255,46,209,.18); transform: scale(1.04); }
+  .tune button:disabled { opacity: .45; box-shadow: none; text-shadow: none; }
+  .tune small { color: var(--dim); }
 
-  .label { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; color: var(--dim);
-           text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .now { margin: 20px 0 6px; }
-  .title { font: 600 clamp(19px, 4vw, 24px)/1.25 "Iowan Old Style", Georgia, serif; overflow-wrap: anywhere; }
+  .label { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; color: var(--cyan);
+           text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+           gap: 8px; flex-wrap: wrap; text-shadow: 0 0 8px rgba(36,229,255,.45); }
+  .label > span:last-child:not(:first-child) { display: flex; align-items: center; gap: 10px; }
+  .now { margin: 22px 0 6px; }
+  .title { font: 650 clamp(19px, 4vw, 24px)/1.25 -apple-system, "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere;
+           text-shadow: 0 0 14px rgba(244,238,255,.18); }
   .channel { color: var(--dim); margin-top: 2px; }
   .bar { height: 3px; background: var(--line); margin: 14px 0 6px; border-radius: 2px; }
-  .bar i { display: block; height: 100%; width: 0; background: var(--amber); border-radius: 2px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--cyan); border-radius: 2px; box-shadow: var(--glow-cyan); }
   .times { display: flex; justify-content: space-between; font: 12px ui-monospace, Menlo, monospace; color: var(--dim); }
 
-  section { margin-top: 30px; }
+  section { margin-top: 34px; }
   ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
   li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  li .at { font: 12px ui-monospace, Menlo, monospace; color: var(--dim); min-width: 56px; }
-  li.you .at { color: var(--amber); }
+  li .at { font: 12px ui-monospace, Menlo, monospace; color: var(--cyan); min-width: 52px; opacity: .85; }
+  li.you .at { color: var(--pink); text-shadow: 0 0 8px rgba(255,46,209,.6); opacity: 1; }
   li .t { flex: 1; min-width: 0; }
   li .t b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li .t span { display: block; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  li .tag { font: 10px ui-monospace, Menlo, monospace; letter-spacing: .1em; color: var(--amber); text-transform: uppercase; }
-  .chip { background: none; border: 1px solid var(--faint); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
-  .chip.go { border-color: var(--amber); color: var(--amber); }
-  .chip.x { border: 0; color: var(--dim); padding: 5px 8px; }
+  li .tag { font: 10px ui-monospace, Menlo, monospace; letter-spacing: .12em; color: var(--pink); text-transform: uppercase;
+            text-shadow: 0 0 8px rgba(255,46,209,.6); white-space: nowrap; }
+  .chip { font: 500 13px/1.2 -apple-system, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none;
+          background: none; border: 1px solid var(--faint); color: var(--ink); border-radius: 999px; padding: 6px 13px; }
+  .chip:hover { border-color: var(--cyan); }
+  .chip.go { border-color: var(--pink); color: #fff; box-shadow: 0 0 10px rgba(255,46,209,.45), inset 0 0 8px rgba(255,46,209,.25); }
+  .chip.x { border: 0; color: var(--dim); padding: 6px 8px; }
+  .chip.x:hover { color: var(--red); }
 
   form { display: flex; gap: 8px; }
-  input[type=url] { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
-                    border-radius: 4px; padding: 11px 12px; font: inherit; }
-  form button { background: var(--amber); color: var(--bg); border: 0; border-radius: 4px; padding: 0 18px; font-weight: 600; }
+  input[type=url] { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--faint); color: var(--ink);
+                    border-radius: 6px; padding: 12px; font: inherit; }
+  input[type=url]:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(36,229,255,.3); outline: none; }
+  form button { color: #fff; background: rgba(255,46,209,.12); border: 1.5px solid var(--pink); border-radius: 6px; padding: 0 20px;
+                font-weight: 700; text-shadow: 0 0 8px rgba(255,46,209,.8); box-shadow: 0 0 12px rgba(255,46,209,.4); }
   form button:disabled { opacity: .5; }
-  .bm { display: inline-block; margin-top: 12px; padding: 7px 14px; border: 1px dashed var(--amber); border-radius: 999px;
-        color: var(--amber); text-decoration: none; font-size: 13px; }
+  .bm { display: inline-block; margin-top: 12px; padding: 7px 15px; border: 1px solid var(--cyan); border-radius: 999px;
+        color: var(--cyan); text-decoration: none; font-size: 13px; box-shadow: 0 0 10px rgba(36,229,255,.3);
+        text-shadow: 0 0 6px rgba(36,229,255,.5); }
 
-  .switch { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0;
+  .switch { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; text-shadow: none;
             font: 13px -apple-system, system-ui, sans-serif; color: var(--ink); cursor: pointer; }
-  .switch input { accent-color: var(--amber); width: 16px; height: 16px; margin: 0; }
+  .switch input { accent-color: var(--pink); width: 16px; height: 16px; margin: 0; }
   .hint { color: var(--dim); font-size: 13px; padding: 10px 0; }
-  .note { color: var(--amber); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
-  .share { margin-top: 36px; color: var(--dim); font-size: 13px; text-align: center; }
-  .share button { background: none; border: 1px solid var(--faint); color: var(--ink); border-radius: 999px; padding: 8px 16px; margin-top: 8px; }
+  .note { color: var(--pink); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
+  details summary { list-style: none; cursor: pointer; font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em;
+                    text-transform: uppercase; color: var(--cyan); margin-bottom: 10px; text-shadow: 0 0 8px rgba(36,229,255,.45); }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "▸ "; } details[open] summary::before { content: "▾ "; }
+  .share { margin-top: 44px; color: var(--dim); font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .share button { background: none; border: 1.5px solid var(--cyan); color: #fff; border-radius: 999px; padding: 10px 22px;
+                  font-weight: 600; box-shadow: var(--glow-cyan); text-shadow: 0 0 6px rgba(36,229,255,.7); }
+  @media (max-width: 480px) { li .at { min-width: 42px; } section { margin-top: 28px; } }
+  @media (prefers-reduced-motion: reduce) { h1, .onair.live { animation: none; } .tune button { transition: none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1 id="name">Babu FM</h1>
     <span class="onair" id="onair">ON AIR</span>
+    <h1 id="name">Babu FM</h1>
   </header>
 
   <div class="dial" aria-hidden="true"><div class="ticks"></div><div id="bands"></div><div class="needle"></div></div>
@@ -131,7 +163,7 @@
       <button id="addBtn">Add</button>
     </form>
     <a class="bm" id="bm" href="#">＋ Add to radio</a>
-    <span class="hint">: drag this to Chrome's bookmarks bar, then click it on any YouTube song.</span>
+    <span class="hint">&nbsp;Drag this button to Chrome's bookmarks bar, then click it on any YouTube song.</span>
     <div class="note" id="note" role="status"></div>
   </section>
 
@@ -149,7 +181,7 @@
     <ol id="upnext"></ol>
   </section>
 
-  <section>
+  <section id="comingUp">
     <div class="label">Coming up</div>
     <ol id="next"></ol>
   </section>
@@ -165,7 +197,7 @@
   </section>
 
   <section class="admin" hidden>
-    <details><summary class="label" style="cursor:pointer">On the station · <span id="libCount"></span> songs in the shuffle</summary>
+    <details><summary>On the station · <span id="libCount"></span> songs in the shuffle</summary>
     <ol id="library"></ol></details>
   </section>
 
@@ -226,6 +258,7 @@ async function load() {
   }
   document.title = S.name; $("name").textContent = S.name;
   document.querySelectorAll(".admin").forEach(e => e.hidden = !S.admin);
+  $("comingUp").hidden = !!S.admin;  // the desk has "Up next" instead
   if (S.admin) drawAdmin();
   tick();
 }
@@ -249,7 +282,7 @@ function row(s, at, extra) {
 function drawAdmin() {
   $("auto").checked = S.auto;
   $("pub").textContent = S.publishing ? "● live to babu.work/radio" : "not publishing";
-  $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)";
+  $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)"; $("pub").style.textShadow = S.publishing ? "0 0 8px rgba(255,59,107,.7)" : "none";
   $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
   const ago = ts => { const m = Math.round((now() - ts) / 60); return m < 1 ? "now" : m < 60 ? `${m}m ago` : clock(ts); };
