@@ -299,7 +299,7 @@ function drawAdmin() {
   $("removed").replaceChildren(...(S.removed.length ? S.removed.map(r => {
     const b = el("button", "chip", "Restore");
     b.onclick = async () => { await api("api/restore", { id: r.id }); load(); };
-    return row({ track: r }, ago(r.at), [el("span", "tag", r.everywhere ? "off the station" : "skipped once"), b]);
+    return row({ track: r }, ago(r.at), [el("span", "tag", r.why || (r.everywhere ? "off the station" : "skipped once")), b]);
   }) : [el("li", "hint", "Nothing removed.")]));
   $("libCount").textContent = S.library.length;
   $("library").replaceChildren(...S.library.map(t => {
