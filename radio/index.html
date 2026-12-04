@@ -207,10 +207,9 @@
   </section>
 
   <section class="admin" hidden>
-    <div class="label"><span>Heard on your TV</span>
+    <div class="label"><span>Waiting for approval</span>
       <span><button class="chip" id="selAll" hidden>Select all</button>
       <button class="chip go" id="addAll" hidden>Add selected</button>
-      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label>
       <label class="switch" title="When your picks run out, shuffle the whole library instead of going off air"><input type="checkbox" id="repeat"> Repeat</label></span></div>
     <ol id="heard"></ol>
     <div class="hint" id="heardHint"></div>
@@ -306,7 +305,10 @@ const key = s => s ? `${s.track.id}@${Math.round(s.start)}` : null;
 async function load() {
   try {
     const r = await fetch("api/state", { cache: "no-store" });   // control desk on the Mac
-    if (r.ok && (r.headers.get("content-type") || "").includes("json")) S = await r.json();
+    if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+      S = await r.json();
+      if (!location.pathname.startsWith("/admin")) S.admin = false;  // the desk's "/" previews the public page
+    }
     else throw 0;
   } catch {
     try { S = await (await fetch(`station.json?t=${Math.floor(now() / 30)}`, { cache: "no-store" })).json(); S.admin = false; }
@@ -336,14 +338,14 @@ function row(s, at, extra) {
 }
 
 function drawAdmin() {
-  $("auto").checked = S.auto; $("repeat").checked = !!S.repeat;
+  $("repeat").checked = !!S.repeat;
   $("pub").textContent = S.publishing ? "● live to babu.work/radio" : "not publishing";
   $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)"; $("pub").style.textShadow = S.publishing ? "0 0 8px rgba(255,59,107,.7)" : "none";
   $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
   $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
   const ago = ts => { const m = Math.round((now() - ts) / 60); return m < 1 ? "now" : m < 60 ? `${m}m ago` : clock(ts); };
   const inMin = ts => { const m = Math.round((ts - now()) / 60); return m < 1 ? "next" : `in ${m}m`; };
-  $("lagNote").textContent = S.auto ? `TV songs air ~${Math.round(S.lag / 60)} min after you play them` : "";
+  $("lagNote").textContent = `approved TV songs air ~${Math.round(S.lag / 60)} min after you played them`;
   $("upnext").replaceChildren(...(S.upnext.length ? S.upnext.map(q => {
     const x = el("button", "chip x", "✕"); x.title = "Don't play this one"; x.setAttribute("aria-label", "Remove from queue");
     x.onclick = async () => { await api("api/remove", { id: q.id, start: q.startsAt }); load(); };
@@ -366,7 +368,7 @@ function drawAdmin() {
   const ids = new Set(S.heard.map(h => h.id));
   for (const id of picked) if (!ids.has(id)) picked.delete(id);
   const syncBtn = () => {
-    $("addAll").hidden = !picked.size; $("addAll").textContent = `Add selected (${picked.size})`;
+    $("addAll").hidden = !picked.size; $("addAll").textContent = `Approve selected (${picked.size})`;
     const all = S.heard.length && picked.size === S.heard.length;
     $("selAll").hidden = !S.heard.length; $("selAll").textContent = all ? "Clear" : "Select all";
   };
@@ -382,6 +384,7 @@ function drawAdmin() {
     box.setAttribute("aria-label", "Pick for the station");
     box.onchange = () => { box.checked ? picked.add(h.id) : picked.delete(h.id); syncBtn(); };
     const x = el("button", "chip x", "✕"); x.setAttribute("aria-label", "Dismiss");
+    x.title = "Reject"; x.setAttribute("aria-label", "Reject");
     x.onclick = async () => { picked.delete(h.id); await api("api/dismiss", { id: h.id }); load(); };
     const tag = h.skipped != null ? el("span", "tag", `skipped at ${mmss(h.skipped)}`) : h.played ? el("span", "tag", "played") : null;
     if (tag && h.skipped != null) tag.style.cssText = "color: var(--dim); text-shadow: none;";
@@ -395,14 +398,14 @@ function drawAdmin() {
   $("addAll").onclick = async () => {
     $("addAll").disabled = true; let n = 0;
     try {
-      for (const h of [...S.heard].reverse()) if (picked.has(h.id)) { n += (await api("api/add", { id: h.id })).added; picked.delete(h.id); }
-      note(`Queued ${n} song${n === 1 ? "" : "s"}.`);
+      n = (await api("api/approve", { ids: [...picked] })).added; picked.clear();
+      note(`Approved ${n} song${n === 1 ? "" : "s"} for the air.`);
     } catch (e) { note(e.message); }
     $("addAll").disabled = false; load();
   };
   const hs = S.history;
   $("heardHint").textContent =
-    hs === "on" ? (S.heard.length ? "" : "Music you play on the TV shows up here within a minute or two.")
+    hs === "on" ? (S.heard.length ? "Nothing airs until you approve it." : "Music you play on YouTube shows up here for approval within a minute or two.")
     : hs === "reading" ? "Reading your recent YouTube history… (the first run takes a minute or two)"
     : hs === "off" ? "Watch history is off. Start the desk with --history \"<Chrome profile>\" to turn it on."
     : "Can't read your YouTube history: " + hs.replace(/^error:\s*/, "");
@@ -604,7 +607,6 @@ $("addForm").onsubmit = async ev => {
   $("addBtn").disabled = false;
 };
 $("repeat").onchange = e => api("api/repeat", { on: e.target.checked }).then(load);
-$("auto").onchange = e => api("api/auto", { on: e.target.checked }).then(load);
 $("shareBtn").onclick = async () => {
   const url = "https://babu.work/radio/", text = `${S?.name || "Babu FM"} is on air. Tune in and vibe with me 🎧`;
   try { if (navigator.share) return await navigator.share({ title: S?.name, text, url }); } catch { return; }
