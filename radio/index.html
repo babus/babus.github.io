@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babu FM</title>
+<meta name="description" content="Songs I'm vibing to, playing live. Tune in and vibe together.">
+<meta property="og:title" content="Babu FM · on air now">
+<meta property="og:description" content="Songs I'm vibing to, playing live. Tune in and vibe together.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://babu.work/radio/">
+<meta property="og:image" content="https://babu.work/radio/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Babu FM, on air">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://babu.work/radio/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='9' fill='%23ff5a3c'/></svg>">
+<style>
+  :root {
+    --bg: #17130f; --panel: #211b15; --ink: #f1e6d6; --dim: #a39380; --faint: #5c4f42;
+    --amber: #ffb347; --red: #ff5a3c; --line: #3a3027;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; min-height: 100vh;
+         display: flex; justify-content: center; padding: 28px 16px 48px; }
+  main { width: 100%; max-width: 720px; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+  h1 { font: 600 clamp(28px, 6vw, 40px)/1 "Iowan Old Style", Georgia, serif; margin: 0; }
+  .onair { font: 700 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; padding: 7px 10px;
+           border: 1px solid var(--faint); border-radius: 3px; color: var(--faint); white-space: nowrap; }
+  .onair.live { color: var(--red); border-color: var(--red); box-shadow: 0 0 14px rgba(255,90,60,.35);
+                animation: glow 2.4s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 4px rgba(255,90,60,.15); } }
+
+  /* the dial: the next 45 minutes; each song a band, ones I picked bright; the needle is now */
+  .dial { position: relative; height: 46px; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 4px; overflow: hidden; }
+  .dial .band { position: absolute; top: 12px; bottom: 12px; border-left: 1px solid var(--faint);
+                background: rgba(241,230,214,.04); }
+  .dial .band.you { background: rgba(255,179,71,.22); border-left-color: var(--amber); }
+  .dial .needle { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--amber);
+                  box-shadow: 0 0 10px var(--amber); }
+  .dial .ticks { position: absolute; inset: 0; background:
+      repeating-linear-gradient(90deg, transparent 0 9px, rgba(241,230,214,.07) 9px 10px); }
+  .dialcap { display: flex; justify-content: space-between; font: 11px ui-monospace, Menlo, monospace;
+             color: var(--dim); margin: 6px 0 22px; }
+
+  .screen { position: relative; aspect-ratio: 16/9; background: #000; border-radius: 4px; overflow: hidden;
+            border: 1px solid var(--line); }
+  .screen iframe, #yt { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tune { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(23,19,15,.92); z-index: 2; }
+  .tune button { font-weight: 600; font-size: 16px; color: var(--bg); background: var(--amber); border: 0;
+                 border-radius: 999px; padding: 16px 30px; }
+  .tune button:disabled { opacity: .5; }
+  .tune small { display: block; margin-top: 12px; color: var(--dim); text-align: center; }
+
+  .label { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; color: var(--dim);
+           text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .now { margin: 20px 0 6px; }
+  .title { font: 600 clamp(19px, 4vw, 24px)/1.25 "Iowan Old Style", Georgia, serif; overflow-wrap: anywhere; }
+  .channel { color: var(--dim); margin-top: 2px; }
+  .bar { height: 3px; background: var(--line); margin: 14px 0 6px; border-radius: 2px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--amber); border-radius: 2px; }
+  .times { display: flex; justify-content: space-between; font: 12px ui-monospace, Menlo, monospace; color: var(--dim); }
+
+  section { margin-top: 30px; }
+  ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  li .at { font: 12px ui-monospace, Menlo, monospace; color: var(--dim); min-width: 56px; }
+  li.you .at { color: var(--amber); }
+  li .t { flex: 1; min-width: 0; }
+  li .t b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .t span { display: block; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li .tag { font: 10px ui-monospace, Menlo, monospace; letter-spacing: .1em; color: var(--amber); text-transform: uppercase; }
+  .chip { background: none; border: 1px solid var(--faint); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  .chip.go { border-color: var(--amber); color: var(--amber); }
+  .chip.x { border: 0; color: var(--dim); padding: 5px 8px; }
+
+  form { display: flex; gap: 8px; }
+  input[type=url] { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+                    border-radius: 4px; padding: 11px 12px; font: inherit; }
+  form button { background: var(--amber); color: var(--bg); border: 0; border-radius: 4px; padding: 0 18px; font-weight: 600; }
+  form button:disabled { opacity: .5; }
+  .bm { display: inline-block; margin-top: 12px; padding: 7px 14px; border: 1px dashed var(--amber); border-radius: 999px;
+        color: var(--amber); text-decoration: none; font-size: 13px; }
+
+  .switch { display: inline-flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0;
+            font: 13px -apple-system, system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+  .switch input { accent-color: var(--amber); width: 16px; height: 16px; margin: 0; }
+  .hint { color: var(--dim); font-size: 13px; padding: 10px 0; }
+  .note { color: var(--amber); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
+  .share { margin-top: 36px; color: var(--dim); font-size: 13px; text-align: center; }
+  .share button { background: none; border: 1px solid var(--faint); color: var(--ink); border-radius: 999px; padding: 8px 16px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="name">Babu FM</h1>
+    <span class="onair" id="onair">ON AIR</span>
+  </header>
+
+  <div class="dial" aria-hidden="true"><div class="ticks"></div><div id="bands"></div><div class="needle"></div></div>
+  <div class="dialcap"><span>now</span><span id="listenHint"></span><span>+45 min</span></div>
+
+  <div class="screen">
+    <div id="yt"></div>
+    <div class="tune" id="tune">
+      <div><button id="tuneBtn" disabled>Tune in</button><small>Everyone hears the same song, right now.</small></div>
+    </div>
+  </div>
+
+  <div class="now">
+    <div class="label">Now playing</div>
+    <div class="title" id="title">Off air</div>
+    <div class="channel" id="channel"></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="times"><span id="el">0:00</span><span id="rem">0:00</span></div>
+  </div>
+
+  <section class="admin" hidden>
+    <div class="label"><span>Add to radio</span><span id="pub"></span></div>
+    <form id="addForm">
+      <input type="url" id="link" placeholder="YouTube or Spotify link (song, album or playlist)" required>
+      <button id="addBtn">Add</button>
+    </form>
+    <a class="bm" id="bm" href="#">＋ Add to radio</a>
+    <span class="hint">: drag this to Chrome's bookmarks bar, then click it on any YouTube song.</span>
+    <div class="note" id="note" role="status"></div>
+  </section>
+
+  <section class="admin" hidden>
+    <div class="label"><span>Heard on your TV</span>
+      <label class="switch"><input type="checkbox" id="auto"> Auto-add</label></div>
+    <ol id="heard"></ol>
+    <div class="hint" id="heardHint"></div>
+  </section>
+
+  <section>
+    <div class="label">Coming up</div>
+    <ol id="next"></ol>
+  </section>
+
+  <div class="share">Bring the vibers together.<br><button id="shareBtn">Share the station</button></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const EPOCH_DEFAULT = 1764806400;
+let S = null, player = null, live = false, playingKey = null, apiReady = false;
+const dead = new Set();
+const now = () => Date.now() / 1000;
+const mmss = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const clock = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const note = (msg, ms = 6000) => { $("note").textContent = msg; if (ms) setTimeout(() => { if ($("note").textContent === msg) $("note").textContent = ""; }, ms); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ---- schedule: must match slot() in radio.py exactly ----
+function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; }
+function order(lib, cycle) {
+  return lib.map(t => [fnv(`${cycle}:${t.id}`), t]).sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
+}
+function filler(lib, queue, t) {
+  let anchor = S.epoch || EPOCH_DEFAULT;
+  for (const q of queue) { const e = q.startsAt + q.duration; if (e <= t && e > anchor) anchor = e; }
+  const total = lib.reduce((s, x) => s + x.duration, 0), d = t - anchor;
+  const cycle = Math.floor(d / total); let pos = d - cycle * total;
+  const o = order(lib, cycle);
+  for (const x of o) { if (pos < x.duration) return [x, t - pos]; pos -= x.duration; }
+  return [o[o.length - 1], t - o[o.length - 1].duration];
+}
+function slot(t) {
+  const { library: lib, queue } = S;
+  for (const q of queue) if (q.startsAt <= t && t < q.startsAt + q.duration) return { track: q, start: q.startsAt, end: q.startsAt + q.duration, by: "you" };
+  if (!lib.length) return null;
+  const [x, start] = filler(lib, queue, t);
+  let end = start + x.duration;
+  for (const q of queue) if (q.startsAt > t && q.startsAt < end) end = q.startsAt;
+  return { track: x, start, end, by: "auto" };
+}
+function upcoming(t, n) {
+  const out = []; let s = slot(t);
+  while (s && out.length < n) { s = slot(s.end + 0.001); if (s) out.push(s); }
+  return out;
+}
+const key = s => s ? `${s.track.id}@${Math.round(s.start)}` : null;
+
+// ---- data ----
+async function load() {
+  try {
+    const r = await fetch("api/state", { cache: "no-store" });   // control desk on the Mac
+    if (r.ok && (r.headers.get("content-type") || "").includes("json")) S = await r.json();
+    else throw 0;
+  } catch {
+    try { S = await (await fetch(`station.json?t=${Math.floor(now() / 30)}`, { cache: "no-store" })).json(); S.admin = false; }
+    catch { return; }
+  }
+  document.title = S.name; $("name").textContent = S.name;
+  document.querySelectorAll(".admin").forEach(e => e.hidden = !S.admin);
+  if (S.admin) drawAdmin();
+  tick();
+}
+
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+
+function row(s, at, extra) {
+  const li = el("li", s.by === "you" ? "you" : "");
+  li.append(el("span", "at", at));
+  const t = el("span", "t"); t.append(el("b", null, s.track.title), el("span", null, s.track.channel + (s.track.matched ? " · via Spotify" : "")));
+  li.append(t);
+  if (extra) li.append(...extra);
+  return li;
+}
+
+function drawAdmin() {
+  $("auto").checked = S.auto;
+  $("pub").textContent = S.publishing ? "● live to babu.work/radio" : "not publishing";
+  $("pub").style.color = S.publishing ? "var(--red)" : "var(--dim)";
+  $("bm").href = `javascript:window.open('${location.origin}/add?url='+encodeURIComponent(location.href),'radio','width=360,height=220');void 0`;
+  $("bm").onclick = e => { e.preventDefault(); note("Drag it to the bookmarks bar instead of clicking it here."); };
+  $("heard").replaceChildren(...S.heard.map(h => {
+    const add = el("button", "chip go", "+ Add");
+    add.onclick = async () => { add.disabled = true; try { await api("api/add", { id: h.id }); note("Queued."); load(); } catch (e) { note(e.message); add.disabled = false; } };
+    const x = el("button", "chip x", "✕"); x.setAttribute("aria-label", "Dismiss");
+    x.onclick = async () => { await api("api/dismiss", { id: h.id }); load(); };
+    return row({ track: h }, clock(h.at), [add, x]);
+  }));
+  const hs = S.history;
+  $("heardHint").textContent =
+    hs === "on" ? (S.heard.length ? "" : "Music you play on the TV shows up here within a minute or two.")
+    : hs === "off" ? "Watch history is off. Start the desk with --history \"<Chrome profile>\" to turn it on."
+    : "Can't read your YouTube history: " + hs.replace(/^error:\s*/, "");
+}
+
+// ---- every second: screen, dial, list, and keep the player on the station ----
+let lastListKey = null;
+function tick() {
+  if (!S) return;
+  const t = now(), s = slot(t);
+  if (!s) {
+    $("title").textContent = "Off air"; $("channel").textContent = S.admin ? "Add a song below to start the station." : "Back soon.";
+    $("next").replaceChildren(); $("bands").replaceChildren();
+    return;
+  }
+  let pos = t - s.start;
+  if (live && player?.getCurrentTime && playingKey === key(s)) pos = player.getCurrentTime() || pos;
+  $("title").textContent = s.track.title;
+  $("channel").textContent = s.track.channel + (s.track.matched ? " · via Spotify" : "");
+  $("prog").style.width = Math.min(100, pos / s.track.duration * 100) + "%";
+  $("el").textContent = mmss(pos);
+  $("rem").textContent = "-" + mmss(s.end - s.start - pos);
+
+  if (key(s) !== lastListKey || t % 15 < 1) {
+    lastListKey = key(s);
+    const up = upcoming(t, 8);
+    $("next").replaceChildren(...up.map(u => row(u, clock(u.start), u.by === "you" ? [el("span", "tag", "picked")] : null)));
+    const span = 45 * 60, bands = [];
+    for (const u of [s, ...up]) {
+      const a = Math.max(0, u.start - t), b = Math.min(span, u.end - t);
+      if (b <= 0 || a >= span) continue;
+      const d = el("div", "band" + (u.by === "you" ? " you" : ""));
+      d.style.left = (a / span * 100) + "%"; d.style.width = ((b - a) / span * 100) + "%";
+      bands.push(d);
+    }
+    $("bands").replaceChildren(...bands);
+  }
+  if (live && player?.loadVideoById) follow(s, t);
+}
+
+function follow(s, t) {
+  if (playingKey === key(s)) return;
+  if (dead.has(s.track.id)) {           // can't play here: start the next one early, then rejoin
+    const n = upcoming(t, 8).find(u => !dead.has(u.track.id));
+    if (!n || playingKey === key(n)) return;
+    playingKey = key(n); player.loadVideoById({ videoId: n.track.id, startSeconds: 0 });
+    return;
+  }
+  let off = t - s.start;
+  if (off < 8) off = 0;                 // don't clip an intro over a few seconds of buffering
+  playingKey = key(s);
+  player.loadVideoById({ videoId: s.track.id, startSeconds: Math.floor(off) });
+}
+
+function tuneIn() {
+  $("tune").hidden = true; live = true;
+  player = new YT.Player("yt", {
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+    events: {
+      onReady: () => tick(),
+      onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) $("onair").classList.add("live"); },
+      onError: () => { const id = playingKey?.split("@")[0]; if (id) dead.add(id); playingKey = null; tick(); },
+    },
+  });
+}
+
+$("addForm").onsubmit = async ev => {
+  ev.preventDefault();
+  $("addBtn").disabled = true; note("Looking it up…", 0);
+  try { const r = await api("api/add", { url: $("link").value }); note(r.added ? `Queued ${r.added} song${r.added > 1 ? "s" : ""}.` : "Already queued."); $("link").value = ""; load(); }
+  catch (e) { note(e.message); }
+  $("addBtn").disabled = false;
+};
+$("auto").onchange = e => api("api/auto", { on: e.target.checked }).then(load);
+$("shareBtn").onclick = async () => {
+  const url = "https://babu.work/radio/", text = `${S?.name || "Babu FM"} is on air. Tune in and vibe with me 🎧`;
+  try { if (navigator.share) return await navigator.share({ title: S?.name, text, url }); } catch { return; }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); $("shareBtn").textContent = "Link copied"; } catch {}
+};
+
+window.onYouTubeIframeAPIReady = () => { $("tuneBtn").disabled = false; $("tuneBtn").onclick = tuneIn; };
+const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+
+load(); setInterval(load, 60000); setInterval(tick, 1000);
+</script>
+</body>
+</html>
