@@ -84,6 +84,13 @@ first half of the section heading, the `<noscript>` paragraph and the sitemap en
 are gone. Section 06 holds only Tamal, under "A script you can finally read." The
 nav link and the `#drive` anchor are unchanged.
 
+### 4c. Cookweek in Off the clock (11 Dec 2026)
+
+Section 06 gets a Cookweek card before Tamal, linking to `cookweek.babu.work` (Cloudflare Pages, private
+repo). The heading is two lines again ("A week you can actually cook. A script you can finally read."),
+and the `<noscript>` fallback and `sitemap.xml` carry the entry. Card figures come from the Cookweek
+repo: 158 dishes, 111 ingredients with IFCT 2017 or USDA sources, 28 tests.
+
 ### 5. SEO fallback and structured data
 
 The bundle unpacks in the browser, so the raw HTML a non-rendering crawler sees
