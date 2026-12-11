@@ -77,6 +77,13 @@ fallback and `sitemap.xml` carry the new entry. The cards sit in an auto-fit gri
 with a 420px minimum, so they stack on phones. The card's figures are counted
 from the Tamal repo: 94 lines in `extension/tamal.js`, 24 cases in `test.js`.
 
+### 4b. Night Drive retired (11 Dec 2026)
+
+The Night Drive repo is now private, so its project page is offline. Its card, the
+first half of the section heading, the `<noscript>` paragraph and the sitemap entry
+are gone. Section 06 holds only Tamal, under "A script you can finally read." The
+nav link and the `#drive` anchor are unchanged.
+
 ### 5. SEO fallback and structured data
 
 The bundle unpacks in the browser, so the raw HTML a non-rendering crawler sees
