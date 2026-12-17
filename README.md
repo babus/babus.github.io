@@ -228,3 +228,88 @@ and `og:image` URLs in `index.html` to the new domain at the same time.
   brief fit, usability and craft). When either marketing page changes, change these with it, plus
   both résumé cuts and `linkedin-profile.md` in the social-content workspace.
 - `Babu-Somasundaram-Resume.pdf` rebuilt with the same wording.
+
+### 10. Kumiban joins Work; Consilo and Variotype copy refreshed (17 Dec 2026)
+
+- **Section 01 is "Three products. All live."** and holds a third card, **Kumiban** (`kumiban.com`), cloned
+  from the Variotype card markup (`data-delay="200"`). The grid is `auto-fit, minmax(320px,1fr)`, so it is
+  three across on desktop and one column on phones. The `<noscript>` block has a matching paragraph.
+- **Kumiban's footer shows v1.16, 935 tests, MCP + REST API and Fair Source**, not commit or merge counts:
+  the public repo's history was squashed at release (43 commits from 15 Dec 2026), so a commit count would
+  undersell it. The test count is the `it(` / `test(` calls under `test/`, `src/` and `e2e/` in
+  `~/OGPLabs/Kumiban` at v1.16.0.
+- **Copy follows the live marketing pages again.** Consilo is now "your AI marketing team" (ranks on Google
+  and ChatGPT, posts to social, replies to buyers on Reddit and LinkedIn). Variotype is "the multi-model
+  design canvas" (Claude, GPT, Gemini and more side by side; keep the best, refine, export code). Kumiban
+  uses kumiban.com's "simple board for product teams and their AI agents" line. "My build" lines for
+  Consilo and Variotype are unchanged.
+- **Résumé rebuilt the same day:** both cuts carry the new copy and a Kumiban block; `linkedin-profile.md`
+  matches.
+
+### 11. Principal Engineer & Architect, not Co-Founder (17 Dec 2026)
+
+The OGP Labs agreement is a consulting one, so the site no longer calls Babu its co-founder. Everywhere
+the title appeared (both heads' `<title>`, `og:title` and `twitter:title`, the JSON-LD `jobTitle`, the
+`<noscript>` intro, the hero eyebrow, the timeline role and the footer) it now reads **Principal Engineer
+& Architect**. "Two companies co-founded, one acquired" became "a startup co-founded and acquired" (Upcomer),
+the hero says "three live products", and the evidence note says product and design "are led separately
+at OGP Labs". Upcomer keeps **Co-Founder & CTO**, its real title.
+
+- `og-card.png` was redrawn to match: eyebrow "Principal Engineer & Architect · OGP Labs", stat line
+  "17 years · 3 live AI products · 1 startup acquired · 5M users reached". Built in headless Chrome at
+  1200×630 from an HTML page using the bundle's own fonts (extracted from the manifest) and
+  `social-content/resume/headshot.jpg`.
+- `Babu-Somasundaram-Resume.pdf` is now the `Babu-Somasundaram-Resume-Architect-2026-Portfolio.pdf`
+  build (the founder cut, renamed from `…-CoFounder-Architect-2026`).
+
+### 12. Evidence recounted, Kumiban links (17 Dec 2026)
+
+- **Evidence strip** now reads Feb 2026 – 17 Dec 2026: 3 live products, 2,115 merges, 16,000+ tests,
+  294,000+ agent turns from 6,040+ prompts, 61B+ tokens. Tests are the *current* suites of all three
+  products (Consilo 9,980, Variotype 5,060, Kumiban 977); Consilo's dropped from 13,405 because its
+  early-December feature removals deleted their tests. Merges stay Consilo + Variotype. The ledger, the
+  method and the per-window figures are in `linkedin-profile.md` in the social-content workspace.
+- **Product cards:** Consilo 7,918 commits / 1,322 merges / 9,980 tests / 166,889+ turns; Variotype
+  4,584 / 793 / 5,060 / 127,883+; Kumiban v1.18, 977 tests.
+- **Kumiban tile** gets a "Fair Source" pill next to "Live" (the row has `margin:-5px 0` so the three
+  card titles stay aligned) and a "GitHub ↗" link to `github.com/OGP-Labs/kumiban` (public, FSL-1.1-MIT)
+  beside "Visit kumiban.com". "Self-hostable" replaces the duplicate "Fair Source" in its stats line.
+  The `<noscript>` paragraph links GitHub too.
+
+### 13. BuyerChatter, four products (17 Dec 2026)
+
+- **Section 01 is "Four products. All live."** BuyerChatter (`buyerchatter.com`, live Dec 2026) is the fourth
+  card, cloned from the Variotype card (`data-delay="300"`): copy follows buyerchatter.com's own description;
+  stats 118 commits · 25 merges · 159 tests (counted at `origin/main` `c36a2cd`).
+- **The card grid is now `minmax(min(100%,460px),1fr)`**, so the four cards sit 2 × 2 on desktop and in one
+  column on phones (it was `minmax(320px,1fr)`, which would have wrapped 3 + 1).
+- Evidence strip **4** live products; the footnote, hero ("four live products"), timeline point and
+  `<noscript>` (new BuyerChatter paragraph) follow. The test headline stays 16,000+ (16,176 with BuyerChatter).
+- `og-card.png` stat line now reads "4 live AI products".
+
+## 14. Growth automation and agent skills (17 Dec 2026)
+
+- Stack section regrouped to match the résumés: Architecture & patterns, AI platform, Growth automation
+  (SEO · GEO · AEO), Cloud security & compliance, Stack & quality, Leadership.
+- Growth automation comes from Consilo's agents (SEO, AI-answer visibility across five AI apps, IndexNow,
+  Search Console, social publishing, social listening, CMS publishing, brand/competitor/trend monitoring,
+  PR, newsletter and influencer agents) and BuyerChatter. Each item was checked in the code.
+- AI platform adds batch inference, Claude Managed Agents, agent memory and context compaction, run tracing,
+  grounded citations, pause states and xAI (Grok) among the direct model APIs.
+- "Image & video generation" removed.
+
+## 15. Evidence covers all four products (17 Dec 2026)
+
+- Merges 2,198 and commits 13,198 now include Kumiban (576 commits, 57 merges: private `kumiban-dev`
+  history plus the public repo after its release snapshot) and BuyerChatter (120, 26).
+- Usage adds BuyerChatter's transcripts: 6,200+ prompts, 298,000+ agent turns, 62B+ tokens. Kumiban's
+  transcripts are not on this Mac, and the footnote says so.
+- Later the same day: "Growth automation (SEO · GEO · AEO)" became **Integrations & automation**, phrased
+  as systems built (agent pipelines, metered APIs, OAuth integrations, CMS and social publishing) and moved
+  below Stack, so architecture and engineering lead.
+
+## 16. Engineering-first product cards (17 Dec 2026)
+
+Each product card now opens with **What I engineered** (larger, full sentences) and puts **The product**
+second, smaller. The noscript fallback, the résumé product blocks and the LinkedIn experience entry follow
+the same order. Standing rule: engineering and architecture lead; product features never do.
