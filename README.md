@@ -322,3 +322,12 @@ at OGP Labs". Upcomer keeps **Co-Founder & CTO**, its real title.
 Each product card now opens with **What I engineered** (larger, full sentences) and puts **The product**
 second, smaller. The noscript fallback, the résumé product blocks and the LinkedIn experience entry follow
 the same order. Standing rule: engineering and architecture lead; product features never do.
+
+## 17. Evidence recounted (27 Dec 2026)
+
+- **Evidence strip:** 2,268 merges, 15,000+ tests, 305,000+ agent turns from 6,300+ prompts, 63B+ tokens
+  (`data-count` targets match). Tests went down because Consilo's SEO & GEO pivot (18 Dec) retired four
+  agents and their tests (9,980 → 8,668).
+- **Product cards:** Consilo 8,184 commits / 1,339 merges / 8,668 tests / 173,994+ turns; Variotype
+  4,642 / 806 / 5,169 / 128,502+; Kumiban 705 / 96 / 1,228; BuyerChatter 122 / 27 / 159.
+- Ledger and method: `linkedin-profile.md` in the social-content workspace.
