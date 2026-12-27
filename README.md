@@ -4,18 +4,27 @@ Personal portfolio site — live at <https://babu.work/>
 
 ## How this site is built
 
-`index.html` is a **self-contained bundle**: a single file with React, the web
-fonts, and the profile photo all inlined as base64. There is no build step and
-no dependencies to install — the file unpacks itself in the browser on load.
+`index.html` is **plain static HTML**: every word on the page is in the served
+markup, styled inline, with no framework and no build step. Fonts (woff2,
+`font-display: swap`) and the profile photo (WebP with a JPEG fallback) are real
+files under `assets/`. One small inline script at the end of `<body>` adds the
+scroll-progress bar, hero cursor glow, fade-in reveals and number count-ups; the
+page reads the same without it. The theme switch is a separate small script in
+`<head>`.
 
-It is a generated artifact. Do **not** hand-edit the markup inside it; regenerate
-the bundle from source and re-apply the metadata patch (see below).
+It was converted mechanically (Dec 2026) from the design tool's self-unpacking
+export, which shipped ~807 KB of base64 and showed non-JS crawlers only
+"BS Unpacking...". Edit `index.html` directly from now on. The patch notes below
+describe fixes made to the old bundle. The ones that still apply (metadata,
+theme switch, mobile alignment, colour variables) are carried into the static page;
+the loading mark and `<noscript>` fallback are gone because nothing unpacks any more.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole site, self-contained (~830 KB) |
+| `index.html` | The whole page, static HTML (~114 KB, ~17 KB gzipped) |
+| `assets/` | Self-hosted woff2 fonts and the profile photo |
 | `Babu-Somasundaram-Resume.pdf` | Linked from the hero and the contact section |
 | `og-card.png` | 1200×630 link-preview card (LinkedIn, Slack, X). Regenerate from `og.html` in the scratchpad if the copy or domain changes — the domain is drawn into the artwork, not just the meta tags. |
 | `favicon.svg` | Browser tab icon (outlined paths, no font dependency) |
